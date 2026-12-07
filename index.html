@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>バス時刻表アプリ — 片山二丁目 ⇔ 大泉学園駅北口</title>
+<script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+<style>
+  :root{
+    --bg:#eef0ea;
+    --surface:#ffffff;
+    --surface-2:#e6e9e1;
+    --ink:#17211b;
+    --ink-2:#5c6a60;
+    --line:#d8ddd2;
+    --green-dark:#0a3b2a;
+    --green-dark-2:#0d4a34;
+    --green:#0b7a4b;
+    --green-bright:#0e8a54;
+    --mint:#dcf2e4;
+    --mint-ink:#0a5c38;
+    --chip:#eef4ec;
+    --past:#9aa79d;
+    --warn:#b3541e;
+    --radius:22px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101511;
+      --surface:#1b221c;
+      --surface-2:#232b24;
+      --ink:#eef3ee;
+      --ink-2:#a7b5a9;
+      --line:#2e3a30;
+      --chip:#243028;
+      --past:#66736a;
+    }
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem;}
+  .num{font-variant-numeric:tabular-nums lining-nums; letter-spacing:-0.01em;}
+
+  /* ---------- layout ---------- */
+  .app{max-width:600px;margin:0 auto;padding:18px 16px 40px;}
+  @media (min-width:760px){ .app{padding-top:28px;} }
+
+  .route-line{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    font-size:13px;color:var(--ink-2);margin:2px 2px 12px;
+  }
+  .route-line strong{color:var(--ink);font-size:14px;}
+  .route-line .dot{width:4px;height:4px;border-radius:50%;background:var(--ink-2);flex:none;}
+
+  /* ---------- segmented tabs ---------- */
+  .seg{
+    display:flex;gap:6px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:16px;padding:6px;
+  }
+  .seg button{
+    flex:1 1 0;appearance:none;border:0;background:transparent;cursor:pointer;
+    border-radius:11px;padding:12px 6px;min-height:48px;
+    font:inherit;font-size:15px;font-weight:700;color:var(--ink-2);
+    line-height:1.25;
+  }
+  .seg button small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:2px;}
+  .seg button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(10,40,25,.14);}
+  .seg.green button[aria-selected="true"]{background:var(--green);color:#fff;box-shadow:0 2px 10px rgba(10,90,55,.3);}
+  .seg button:focus-visible{outline:3px solid var(--green-bright);outline-offset:2px;}
+
+  /* ---------- hero card ---------- */
+  .hero{
+    margin-top:14px;background:linear-gradient(160deg,var(--green-dark-2),var(--green-dark) 55%);
+    color:#fff;border-radius:26px;padding:24px 22px 18px;
+    box-shadow:0 14px 34px rgba(8,45,29,.28);
+  }
+  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+  .hero-stop{font-size:clamp(22px,6vw,29px);font-weight:800;line-height:1.2;}
+  .hero-now{text-align:right;flex:none;}
+  .hero-now .lbl{font-size:12px;color:#a9cbb8;font-weight:600;}
+  .hero-now .clock{font-size:21px;font-weight:800;}
+  .hero-now .clock .sec{font-size:14px;color:#a9cbb8;font-weight:700;}
+  .hero-sub{margin-top:6px;font-size:13.5px;color:#bcd8c8;font-weight:600;}
+  .hero hr{border:0;border-top:1px solid rgba(255,255,255,.22);margin:16px 0;}
+  .next-lbl{font-size:14px;color:#a9cbb8;font-weight:700;letter-spacing:.04em;}
+  .next-main{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:2px;}
+  .next-time{font-size:clamp(64px,19vw,96px);font-weight:800;line-height:1.02;letter-spacing:-0.02em;}
+  .next-count{font-size:clamp(22px,6.4vw,32px);font-weight:800;white-space:nowrap;}
+  .next-count .unit{font-size:.62em;font-weight:700;}
+  .next-count.soon{color:#ffd98a;}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center;}
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;border-radius:9px;
+    padding:7px 12px;font-size:14.5px;font-weight:800;line-height:1;white-space:nowrap;flex:none;
+  }
+  @media (max-width:430px){
+    .up-time{font-size:23px;min-width:72px;}
+    .up-count{font-size:13.5px;white-space:nowrap;}
+    .up-arr{display:none;}
+  }
+  .badge.route{background:var(--mint);color:var(--mint-ink);}
+  .badge.dark{background:rgba(255,255,255,.14);color:#eaf5ee;font-weight:700;}
+  .badge-note{font-size:12.5px;color:#a9cbb8;font-weight:600;flex:1 1 180px;min-width:140px;}
+  .upcoming{margin-top:4px;}
+  .up-row{
+    display:flex;align-items:center;gap:12px;padding:11px 0;
+    border-top:1px solid rgba(255,255,255,.14);
+  }
+  .up-row:first-child{border-top:0;}
+  .up-time{font-size:26px;font-weight:800;min-width:86px;}
+  .up-row .badge{font-size:13.5px;padding:6px 10px;}
+  .up-count{margin-left:auto;font-size:15px;color:#c4ddcd;font-weight:600;text-align:right;}
+  .up-arr{font-size:12.5px;color:#a9cbb8;font-weight:600;white-space:nowrap;}
+  .finished-msg{font-size:19px;font-weight:800;line-height:1.5;margin-top:6px;}
+  .finished-sub{font-size:14.5px;color:#c4ddcd;font-weight:600;line-height:1.6;margin-top:6px;}
+
+  /* ---------- day tabs / meta ---------- */
+  .day-seg{margin-top:14px;}
+  .today-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 2px 0;font-size:14px;color:var(--ink-2);font-weight:600;}
+  .today-note .back-auto{
+    appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--green);
+    border-radius:999px;padding:6px 14px;min-height:36px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  }
+  .meta-row{
+    display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;
+  }
+  .meta-chip{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:6px 10px;font-size:12.5px;font-weight:700;color:var(--ink);
+  }
+  .meta-chip span{color:var(--ink-2);font-weight:600;}
+
+  /* ---------- full list (compact hour timetable) ---------- */
+  .list-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:20px 2px 8px;}
+  .list-head h2{font-size:17px;margin:0;font-weight:800;}
+  .list-head .fare{font-size:12.5px;color:var(--ink-2);font-weight:600;white-space:nowrap;}
+  .list{
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  }
+  /* 1行 = 1時間。左に「時」、右に「分」を横並び */
+  .tt-row{
+    display:flex;align-items:flex-start;gap:6px;
+    padding:5px 10px 5px 0;
+    border-top:1px solid var(--line);
+    min-height:34px;
+  }
+  .tt-row:first-child{border-top:0;}
+  .tt-row.has-next{background:#e9f6ee;}
+  @media (prefers-color-scheme: dark){ .tt-row.has-next{background:#17301f;} }
+  .tt-hour{
+    flex:none;width:40px;align-self:stretch;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;font-weight:800;line-height:1;
+    background:var(--surface-2);color:var(--ink);
+    margin:-5px 0 -5px 0;padding:5px 0;
+    white-space:nowrap;
+  }
+  .tt-mins{display:flex;flex-wrap:wrap;gap:4px 5px;align-items:center;padding:1px 0;min-width:0;flex:1;}
+  .tt-min{
+    display:inline-flex;align-items:flex-start;gap:1px;
+    font-size:16px;font-weight:700;line-height:1;
+    padding:5px 6px 4px;border-radius:7px;
+    white-space:nowrap;flex:none;color:var(--ink);
+  }
+  .tt-min .r2{
+    font-style:normal;font-size:9px;font-weight:800;line-height:1;
+    background:var(--chip);color:var(--ink-2);
+    border:1px solid var(--line);border-radius:4px;
+    padding:1px 3px;margin-top:1px;white-space:nowrap;flex:none;
+  }
+  /* 泉30-2 は薄い背景で区別 */
+  .tt-min.is-2{background:var(--chip);}
+  .tt-min.past{opacity:.42;font-weight:600;}
+  .tt-min.is-next{
+    background:var(--green);color:#fff;font-weight:800;
+    box-shadow:0 2px 8px rgba(10,90,55,.35);
+    padding-left:8px;padding-right:8px;
+  }
+  .tt-min.is-next .r2{background:rgba(255,255,255,.22);color:#fff;border-color:transparent;}
+  .tt-next-label{
+    font-size:10px;font-weight:800;color:var(--green);white-space:nowrap;flex:none;
+    align-self:center;margin-left:2px;
+  }
+  @media (prefers-color-scheme: dark){ .tt-next-label{color:var(--green-bright);} }
+  .tt-min.is-next + .tt-next-label{color:var(--green);}
+  /* 旧行用ラベルが残っても縦折り返ししないための保険 */
+  .dest-note,.badge-note{white-space:normal;}
+  .row .dest-note,.dest-note.nowrap{white-space:nowrap;flex:none;}
+  .legend{margin:8px 2px 0;font-size:11.5px;color:var(--ink-2);line-height:1.6;font-weight:500;}
+  .legend b{color:var(--ink);font-weight:700;white-space:nowrap;}
+  footer{margin-top:20px;font-size:12px;color:var(--ink-2);line-height:1.7;}
+  footer a{color:var(--green);font-weight:700;}
+
+  /* ---------- widget ---------- */
+  .widget{display:none;}
+  html[data-hatch-view="widget"] .app{display:none;}
+  html[data-hatch-view="widget"] .widget{
+    display:flex;flex-direction:column;gap:6px;height:100vh;height:100dvh;
+    padding:14px;justify-content:center;
+    background:linear-gradient(160deg,var(--green-dark-2),var(--green-dark));
+    color:#fff;border-radius:20px;overflow:hidden;
+  }
+  .w-stop{font-size:12px;color:#a9cbb8;font-weight:700;}
+  .w-time{font-size:44px;font-weight:800;line-height:1;}
+  .w-count{font-size:16px;font-weight:800;}
+  .w-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px;font-size:13px;font-weight:700;}
+  .w-row span:first-child{color:#bcd8c8;font-size:12px;}
+  html[data-hatch-size="small"] .w-time{font-size:36px;}
+  html[data-hatch-size="small"] .w-row.b-only{display:none;}
+  html[data-hatch-target="tv"] .app{max-width:900px;}
+  html[data-hatch-target="tv"] .next-time{font-size:120px;}
+</style>
+</head>
+<body>
+
+<main class="app" id="app">
+  <div class="route-line">
+    <strong>西武バス 泉30・泉30-2</strong>
+    <span class="dot"></span><span>片山二丁目 ⇔ 大泉学園駅北口</span>
+    <span class="dot"></span><span>2026年6月1日改正</span>
+  </div>
+
+  <!-- direction tabs -->
+  <div class="seg" role="tablist" aria-label="発バス停の切替" id="dirSeg">
+    <button role="tab" id="dirA" aria-selected="true">片山二丁目 発<small>大泉学園駅北口 行き</small></button>
+    <button role="tab" id="dirB" aria-selected="false">大泉学園駅北口 発<small>片山二丁目 方面</small></button>
+  </div>
+
+  <!-- hero -->
+  <section class="hero" aria-live="polite">
+    <div class="hero-top">
+      <div class="hero-stop" id="heroStop">片山二丁目</div>
+      <div class="hero-now">
+        <div class="lbl">現在</div>
+        <div class="clock num"><span id="clockHM">--:--</span><span class="sec num" id="clockS">:--</span></div>
+      </div>
+    </div>
+    <div class="hero-sub" id="heroSub">—</div>
+    <hr />
+    <div id="heroBody"></div>
+    <div class="upcoming" id="upcoming"></div>
+  </section>
+
+  <!-- day type tabs -->
+  <div class="seg green day-seg" role="tablist" aria-label="ダイヤの切替" id="daySeg">
+    <button role="tab" data-day="weekday" aria-selected="false">平日</button>
+    <button role="tab" data-day="sat" aria-selected="false">土曜</button>
+    <button role="tab" data-day="sunhol" aria-selected="false">日祝日</button>
+  </div>
+  <div class="today-note">
+    <span id="todayNote">—</span>
+    <button class="back-auto" id="backAuto" hidden>自動判定に戻す</button>
+  </div>
+
+  <div class="meta-row" id="metaRow"></div>
+
+  <!-- full list -->
+  <div class="list-head">
+    <h2 id="listTitle">全便一覧</h2>
+    <span class="fare">片道 大人230円・子供120円</span>
+  </div>
+  <div class="list" id="fullList"></div>
+  <p class="legend" id="legend"></p>
+
+  <footer>
+    出典：西武バス公式時刻表（NAVITIME提供、2026年6月1日改正）。到着時刻は所要時間からの目安です。道路混雑等により予定時刻通りに運行できないことがあります。<br />
+    公式時刻表：<a href="https://transfer-cloud.navitime.biz/seibubus/courses/timetables?busstop=00111009&course-sequence=0001900115-9" target="_blank" rel="noopener">片山二丁目の時刻表（西武バス）</a>
+  </footer>
+</main>
+
+<!-- widget -->
+<section class="widget" id="widget" aria-label="次のバス">
+  <div>
+    <div class="w-stop">片山二丁目 発 → 大泉学園駅北口</div>
+    <div class="w-time num" id="wTimeA">--:--</div>
+    <div class="w-count" id="wCountA">—</div>
+  </div>
+  <div class="w-row b-only"><span>大泉学園駅北口 発</span><span class="num" id="wTimeB">--:--</span></div>
+  <div class="w-row b-only"><span>片山二丁目まで</span><span id="wCountB">—</span></div>
+</section>
+
+<script>
+(function(){
+  "use strict";
+  // ---- timetable data -------------------------------------------------
+  // compact: "HH:MM:R"  R=0 -> 泉30, R=2 -> 泉30-2
+  function parse(s){
+    return s.split(",").map(function(x){
+      var p=x.split(":");
+      return { t:p[0]+":"+p[1], route: p[2]==="2" ? "泉30-2" : "泉30" };
+    });
+  }
+  var TT = {
+    katayama: { // A: 片山二丁目発 -> 大泉学園駅北口
+      weekday: parse("05:39:2,05:52:2,06:05:2,06:16:2,06:24:2,06:28:2,06:38:2,06:48:2,06:59:2,07:11:2,07:20:2,07:31:2,07:37:0,07:49:0,08:02:0,08:19:0,08:37:0,08:53:0,09:09:0,09:24:0,09:40:0,09:56:2,10:17:0,10:38:0,11:00:0,11:16:0,11:31:0,11:43:2,11:53:2,11:59:2,12:12:0,12:27:0,12:43:0,12:56:0,13:13:0,13:27:0,13:40:2,13:52:0,14:04:2,14:22:0,14:38:0,14:57:0,15:07:2,15:21:0,15:35:0,15:52:0,16:07:0,16:21:0,16:35:0,16:48:0,17:05:0,17:23:0,17:42:0,18:01:0,18:17:0,18:40:0,18:53:0,19:19:0,19:32:0,19:49:0,20:04:0,20:13:0,20:54:0,21:23:0,21:55:0,22:22:0"),
+      sat: parse("05:58:2,06:22:2,06:52:2,07:13:2,07:37:2,07:59:0,08:21:2,08:41:0,09:00:2,09:14:0,09:34:0,09:54:0,10:18:2,10:41:2,11:02:0,11:23:2,11:42:0,11:57:0,12:13:0,12:29:0,12:47:0,13:04:0,13:22:0,13:35:0,13:49:2,14:03:0,14:16:2,14:31:0,14:49:2,15:07:0,15:25:0,15:38:0,15:53:0,16:08:0,16:24:0,16:39:0,16:59:0,17:17:0,17:41:0,18:00:0,18:26:0,19:06:0,19:31:0,20:10:0,20:36:0,21:08:0,21:34:0,22:06:0"),
+      sunhol: parse("06:06:2,06:34:2,07:04:2,07:33:2,08:04:0,08:28:2,09:03:0,09:25:2,09:36:0,10:02:2,10:21:2,10:44:0,11:06:0,11:30:0,11:50:0,12:17:0,12:40:0,12:59:0,13:17:2,13:34:2,13:51:0,14:18:0,14:37:0,14:56:0,15:20:2,15:47:0,16:08:0,16:23:0,16:48:0,17:33:0,17:59:0,18:26:0,18:57:0,19:49:0,20:48:0,21:45:0")
+    },
+    oizumi: { // B: 大泉学園駅北口発 -> 片山二丁目
+      weekday: parse("06:55:0,07:07:0,07:18:0,07:31:0,07:50:0,08:07:0,08:19:0,08:33:0,08:50:0,09:07:0,09:23:0,09:37:0,09:52:2,10:08:2,10:26:0,10:45:0,11:05:0,11:26:0,11:42:0,12:00:2,12:12:0,12:28:0,12:38:0,12:54:0,13:09:0,13:23:0,13:30:2,13:39:0,13:53:2,14:09:0,14:20:2,14:36:0,14:52:0,15:06:0,15:23:0,15:37:0,15:50:0,16:02:0,16:18:0,16:34:0,16:49:0,17:02:0,17:15:0,17:33:2,17:52:0,18:11:0,18:29:0,18:44:0,18:57:2,19:07:0,19:20:0,19:33:2,19:44:2,19:57:0,20:13:2,20:21:2,20:30:2,20:42:0,21:00:2,21:16:0,21:45:0,22:17:2,22:42:2,23:19:2"),
+      sat: parse("07:16:0,08:02:0,08:24:0,08:48:0,09:08:0,09:28:2,09:45:0,10:05:0,10:25:0,10:50:0,11:12:0,11:33:0,11:52:2,12:13:0,12:28:0,12:44:0,13:00:0,13:19:0,13:36:0,13:53:0,14:07:0,14:22:2,14:34:0,14:47:0,15:02:2,15:20:0,15:37:0,15:55:2,16:08:0,16:22:0,16:40:0,16:55:0,17:10:2,17:30:0,17:48:0,18:12:0,18:31:0,18:55:2,19:20:2,19:34:2,19:58:0,20:33:0,20:59:0,21:29:0,21:55:2,22:26:2,22:47:2"),
+      sunhol: parse("07:27:0,08:27:0,08:56:0,09:28:0,10:01:0,10:13:2,10:32:0,10:51:0,11:12:2,11:33:0,11:57:0,12:17:0,12:44:0,13:07:2,13:26:0,13:47:0,14:04:0,14:18:2,14:30:2,14:45:0,15:04:0,15:25:0,15:50:0,16:14:2,16:37:0,16:52:0,17:15:0,17:35:2,18:00:0,18:25:2,18:51:0,19:22:2,19:51:2,20:12:0,20:48:2,21:09:0,21:33:2,22:06:2,22:28:2")
+    }
+  };
+
+  var HOLIDAYS = {};
+  ("2026-1-1,2026-1-12,2026-2-11,2026-2-23,2026-3-20,2026-4-29,2026-5-3,2026-5-4,2026-5-5,2026-5-6,2026-7-20,2026-8-11,2026-9-21,2026-9-22,2026-9-23,2026-10-12,2026-11-3,2026-11-23,"+
+   "2027-1-1,2027-1-11,2027-2-11,2027-2-23,2027-3-21,2027-3-22,2027-4-29,2027-5-3,2027-5-4,2027-5-5,2027-7-19,2027-8-11,2027-9-20,2027-9-23,2027-10-11,2027-11-3,2027-11-23")
+   .split(",").forEach(function(k){ HOLIDAYS[k]=true; });
+
+  var DOW = ["日","月","火","水","木","金","土"];
+  var DAY_LABEL = { weekday:"平日", sat:"土曜", sunhol:"日祝日" };
+
+  var DIR = {
+    katayama: {
+      stop:"片山二丁目", dest:"大泉学園駅北口",
+      sub:"大泉学園駅北口 行き（系統 泉30・泉30-2）",
+      travel: function(route){ return route==="泉30" ? 19 : 21; },
+      routeNote: function(route){ return route==="泉30" ? "福祉センター入口始発" : "新座営業所始発"; },
+      destNote: function(route){ return route==="泉30" ? "福祉センター入口始発" : "新座営業所始発"; }
+    },
+    oizumi: {
+      stop:"大泉学園駅北口", dest:"片山二丁目",
+      sub:"片山二丁目 方面（系統 泉30・泉30-2）",
+      travel: function(){ return 15; },
+      routeNote: function(route){ return route==="泉30" ? "福祉センター入口行き" : "新座営業所行き"; },
+      destNote: function(route){ return route==="泉30" ? "福祉センター入口行き" : "新座営業所行き"; }
+    }
+  };
+
+  function isHoliday(d){ return !!HOLIDAYS[d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()]; }
+  function dayTypeOf(d){
+    if (isHoliday(d) || d.getDay()===0) return "sunhol";
+    if (d.getDay()===6) return "sat";
+    return "weekday";
+  }
+  function depDate(base, t){
+    var p=t.split(":");
+    var d=new Date(base.getFullYear(), base.getMonth(), base.getDate(), +p[0], +p[1], 0, 0);
+    return d;
+  }
+  function addMin(t, min){
+    var p=t.split(":"); var total=(+p[0])*60+(+p[1])+min;
+    var h=Math.floor(total/60)%24, m=total%60;
+    return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;
+  }
+  function fmtRemain(ms){
+    var sec=Math.max(0, Math.round(ms/1000));
+    var min=Math.floor(sec/60);
+    if (sec<60) return "まもなく";
+    if (min<60) return "あと "+min+"分";
+    var h=Math.floor(min/60), m=min%60;
+    return m===0 ? "あと "+h+"時間" : "あと "+h+"時間"+m+"分";
+  }
+  function fmtRemainHTML(ms){
+    var sec=Math.max(0, Math.round(ms/1000));
+    var min=Math.floor(sec/60);
+    if (sec<60) return "まもなく発車";
+    if (min<60) return 'あと <span class="num">'+min+'</span><span class="unit">分</span>';
+    var h=Math.floor(min/60), m=min%60;
+    return m===0 ? 'あと <span class="num">'+h+'</span><span class="unit">時間</span>'
+                 : 'あと <span class="num">'+h+'</span><span class="unit">時間</span><span class="num">'+m+'</span><span class="unit">分</span>';
+  }
+  function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+  // ---- state ----------------------------------------------------------
+  var direction = "katayama";
+  var dayOverride = null; // null = auto
+
+  var el = function(id){ return document.getElementById(id); };
+  var heroStop=el("heroStop"), heroSub=el("heroSub"), heroBody=el("heroBody"),
+      upcomingEl=el("upcoming"), clockHM=el("clockHM"), clockS=el("clockS"),
+      todayNote=el("todayNote"), backAuto=el("backAuto"), metaRow=el("metaRow"),
+      listTitle=el("listTitle"), fullList=el("fullList"), legend=el("legend");
+
+  el("dirA").addEventListener("click", function(){ direction="katayama"; render(true); });
+  el("dirB").addEventListener("click", function(){ direction="oizumi"; render(true); });
+  document.querySelectorAll("#daySeg button").forEach(function(b){
+    b.addEventListener("click", function(){ dayOverride=b.getAttribute("data-day"); render(true); });
+  });
+  backAuto.addEventListener("click", function(){ dayOverride=null; render(true); });
+
+  function nextBuses(dirKey, dayType, now){
+    var list = TT[dirKey][dayType];
+    var out=[];
+    for (var i=0;i<list.length;i++){
+      var d = depDate(now, list[i].t);
+      if (d.getTime() > now.getTime()-1000){ out.push({bus:list[i], at:d, idx:i}); }
+    }
+    return out;
+  }
+
+  var lastListKey = "";
+
+  function render(forceList){
+    var now = new Date();
+    var autoType = dayTypeOf(now);
+    var dayType = dayOverride || autoType;
+    var info = DIR[direction];
+    var list = TT[direction][dayType];
+
+    // clock
+    var hh=(now.getHours()<10?"0":"")+now.getHours(), mm=(now.getMinutes()<10?"0":"")+now.getMinutes(), ss=(now.getSeconds()<10?"0":"")+now.getSeconds();
+    clockHM.textContent = hh+":"+mm;
+    clockS.textContent = ":"+ss;
+
+    // tabs
+    el("dirA").setAttribute("aria-selected", direction==="katayama" ? "true":"false");
+    el("dirB").setAttribute("aria-selected", direction==="oizumi" ? "true":"false");
+    document.querySelectorAll("#daySeg button").forEach(function(b){
+      b.setAttribute("aria-selected", b.getAttribute("data-day")===dayType ? "true":"false");
+    });
+
+    heroStop.textContent = info.stop;
+    heroSub.textContent = info.sub + "　" + DAY_LABEL[dayType] + "ダイヤ";
+
+    // today note
+    var holNote = isHoliday(now) ? "・祝日のため日祝日ダイヤ" : "";
+    todayNote.textContent = "今日は"+DOW[now.getDay()]+"曜日（"+DAY_LABEL[autoType]+"ダイヤ）"+holNote
+      + (dayOverride && dayOverride!==autoType ? " ／ 表示中："+DAY_LABEL[dayType]+"ダイヤ" : "");
+    backAuto.hidden = !(dayOverride && dayOverride!==autoType);
+
+    // meta chips
+    metaRow.innerHTML =
+      '<div class="meta-chip">運賃 <span>片道</span> 大人230円・子供120円</div>' +
+      '<div class="meta-chip">所要時間の目安 <span>'+(direction==="katayama" ? "泉30 約19分 ／ 泉30-2 約21分" : "約15分")+'</span></div>' +
+      '<div class="meta-chip">本日 <span>'+list.length+'便</span></div>';
+
+    // next buses
+    var ups = nextBuses(direction, dayType, now);
+    if (ups.length){
+      var first = ups[0];
+      var diff = first.at.getTime() - now.getTime();
+      var arr = addMin(first.bus.t, info.travel(first.bus.route));
+      heroBody.innerHTML =
+        '<div class="next-lbl">次のバス</div>' +
+        '<div class="next-main"><div class="next-time num">'+esc(first.bus.t)+'</div>' +
+        '<div class="next-count'+(diff<5*60000?' soon':'')+'">'+fmtRemainHTML(diff)+'</div></div>' +
+        '<div class="badges"><span class="badge route">'+esc(first.bus.route)+'</span>' +
+        '<span class="badge dark num">'+esc(arr)+' 着</span>' +
+        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr)+"頃着（目安）・"+esc(info.routeNote(first.bus.route))+'</span></div>';
+      var html = "";
+      ups.slice(1,4).forEach(function(u){
+        var a = addMin(u.bus.t, info.travel(u.bus.route));
+        html += '<div class="up-row"><div class="up-time num">'+esc(u.bus.t)+'</div>' +
+          '<span class="badge route">'+esc(u.bus.route)+'</span>' +
+          '<span class="up-arr num">'+esc(a)+' 着</span>' +
+          '<div class="up-count">'+esc(fmtRemain(u.at.getTime()-now.getTime()))+'</div></div>';
+      });
+      upcomingEl.innerHTML = html;
+    } else {
+      // finished today -> tomorrow first bus
+      var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
+      var tType = dayOverride || dayTypeOf(tomorrow);
+      var tList = TT[direction][tType];
+      var f = tList[0];
+      var fAt = depDate(tomorrow, f.t);
+      var arr2 = addMin(f.t, info.travel(f.route));
+      heroBody.innerHTML =
+        '<div class="finished-msg">本日のバスは終了しました</div>' +
+        '<div class="finished-sub">翌日の最初のバスは '+ (tomorrow.getMonth()+1) +'月'+ tomorrow.getDate() +'日（'+ DOW[tomorrow.getDay()] +'・'+ DAY_LABEL[tType] +'ダイヤ）</div>' +
+        '<div class="next-main" style="margin-top:8px;"><div class="next-time num">'+esc(f.t)+'</div>' +
+        '<div class="next-count">'+fmtRemainHTML(fAt.getTime()-now.getTime())+'</div></div>' +
+        '<div class="badges"><span class="badge route">'+esc(f.route)+'</span>' +
+        '<span class="badge dark num">'+esc(arr2)+' 着</span>' +
+        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr2)+"頃着（目安）</span></div>";
+      upcomingEl.innerHTML = "";
+      ups = [];
+    }
+
+    // full list — compact hour timetable: 1 row per hour, minutes side by side
+    listTitle.textContent = "全便一覧（"+DAY_LABEL[dayType]+"） — "+info.stop+" 発";
+    legend.innerHTML = direction==="katayama"
+      ? "数字のみ＝<b>泉30</b>（福祉センター入口始発）／ 小さな <b>2</b> 付き＝<b>泉30-2</b>（新座営業所始発）。到着目安は発車＋泉30 約19分・泉30-2 約21分。薄い数字は発車済み。"
+      : "数字のみ＝<b>泉30</b>（福祉センター入口行き）／ 小さな <b>2</b> 付き＝<b>泉30-2</b>（新座営業所行き）。到着目安は発車＋約15分。薄い数字は発車済み。";
+    var nextIdx = ups.length ? ups[0].idx : -1;
+    // group by hour
+    var hourOrder = [], byHour = {};
+    list.forEach(function(bus, i){
+      var h = bus.t.split(":")[0];
+      if (!byHour[h]){ byHour[h] = []; hourOrder.push(h); }
+      byHour[h].push({ bus: bus, idx: i });
+    });
+    var rows = "";
+    hourOrder.forEach(function(h){
+      var items = byHour[h];
+      var hasNext = items.some(function(it){ return it.idx === nextIdx; });
+      var mins = "";
+      items.forEach(function(it){
+        var bus = it.bus, i = it.idx;
+        var past = depDate(now, bus.t).getTime() <= now.getTime()-1000;
+        var is2 = bus.route === "泉30-2";
+        var isNext = i === nextIdx;
+        var arrT = addMin(bus.t, info.travel(bus.route));
+        var title = bus.t + " " + bus.route + " → " + arrT + "着" + (isNext ? "（" + fmtRemain(depDate(now,bus.t).getTime()-now.getTime()) + "）" : "");
+        var cls = "tt-min num" + (is2 ? " is-2" : "") + (past ? " past" : "") + (isNext ? " is-next" : "");
+        mins += '<span class="'+cls+'" title="'+esc(title)+'" aria-label="'+esc(title)+'">' + esc(bus.t.split(":")[1]) + (is2 ? '<i class="r2">2</i>' : '') + '</span>';
+        if (isNext) mins += '<span class="tt-next-label">◀ 次のバス ' + esc(fmtRemain(depDate(now,bus.t).getTime()-now.getTime())) + '</span>';
+      });
+      rows += '<div class="tt-row'+(hasNext ? " has-next" : "")+'"><div class="tt-hour num">'+ (+h) +'</div><div class="tt-mins">'+mins+'</div></div>';
+    });
+    fullList.innerHTML = rows;
+
+    // widget
+    var wA = nextBuses("katayama", autoType, now);
+    var wB = nextBuses("oizumi", autoType, now);
+    var wTimeA=el("wTimeA"), wCountA=el("wCountA"), wTimeB=el("wTimeB"), wCountB=el("wCountB");
+    if (wTimeA){
+      if (wA.length){ wTimeA.textContent=wA[0].bus.t; wCountA.textContent=fmtRemain(wA[0].at.getTime()-now.getTime())+" ・ "+wA[0].bus.route; }
+      else { wTimeA.textContent="終了"; wCountA.textContent="本日のバスは終了しました"; }
+      if (wB.length){ wTimeB.textContent=wB[0].bus.t; wCountB.textContent=fmtRemain(wB[0].at.getTime()-now.getTime()); }
+      else { wTimeB.textContent="終了"; wCountB.textContent="本日終了"; }
+    }
+  }
+
+  render(true);
+  setInterval(function(){ render(false); }, 1000);
+})();
+</script>
+</body>
+</html>
