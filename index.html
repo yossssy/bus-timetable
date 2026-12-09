@@ -117,6 +117,12 @@
   .next-count{font-size:clamp(22px,6.4vw,32px);font-weight:800;white-space:nowrap;}
   .next-count .unit{font-size:.62em;font-weight:700;}
   .next-count.soon{color:#ffd98a;}
+  .next-status{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .delay-link{display:inline-flex;align-items:center;min-height:44px;padding:4px 0;color:#d6ecdf;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;}
+  .delay-link.is-delayed{color:#ffd98a;}
+  .delay-link:focus-visible{outline:3px solid #ffd98a;outline-offset:4px;border-radius:4px;}
+  .delay-note{margin-top:10px;color:#a9cbb8;font-size:11px;line-height:1.6;}
+
   .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center;}
   .badge{
     display:inline-flex;align-items:center;gap:5px;border-radius:9px;
@@ -423,6 +429,38 @@
     return out;
   }
 
+  var OFFICIAL = {
+    katayama: "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394",
+    oizumi: "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620"
+  };
+  var realtime = null;
+  function realtimeTrip(dir, bus, at, now){
+    if (!realtime || !realtime.directions || dayOverride && dayOverride !== dayTypeOf(now)) return null;
+    var data = realtime.directions[dir];
+    if (!data || !Array.isArray(data.trips)) return null;
+    var age = now.getTime() - Date.parse(data.updatedAt);
+    if (!Number.isFinite(age) || age < 0 || age > 10*60000) return null;
+    return data.trips.find(function(t){
+      return t.route === bus.route && Date.parse(t.scheduledAt) === at.getTime()
+        && Number.isInteger(t.delayMinutes) && t.delayMinutes >= 0 && t.delayMinutes < 1440;
+    }) || null;
+  }
+  function delayLink(bus, at, now){
+    var trip = realtimeTrip(direction, bus, at, now);
+    var label = trip ? (trip.delayMinutes > 0 ? "約"+trip.delayMinutes+"分遅れ" : "遅れなし") : "遅延情報なし";
+    var title = "公式のバス遅延・位置情報を開く";
+    if (trip) title += "（"+new Date(realtime.directions[direction].updatedAt).toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit"})+"更新）";
+    return '<a class="delay-link'+(trip && trip.delayMinutes>0 ? ' is-delayed' : '')+'" href="'+OFFICIAL[direction]+'" target="_blank" rel="noopener" title="'+esc(title)+'" aria-label="'+esc(label+'。'+title)+'">'+esc(label)+' ↗</a>';
+  }
+  async function refreshRealtime(){
+    try {
+      var response = await fetch("realtime.json?v="+Date.now(), {cache:"no-store"});
+      if (!response.ok) throw new Error("Unavailable");
+      var data = await response.json();
+      if (data && data.directions) realtime = data;
+    } catch (e) { /* Missing or stale information is never treated as zero delay. */ }
+    render(false);
+  }
   var lastListKey = "";
 
   function render(forceList){
@@ -467,11 +505,10 @@
       heroBody.innerHTML =
         '<div class="next-lbl">次のバス</div>' +
         '<div class="next-main"><div class="next-time num">'+esc(first.bus.t)+'</div>' +
-        '<div class="next-count'+(diff<5*60000?' soon':'')+'">'+fmtRemainHTML(diff)+'</div></div>' +
+        '<div class="next-status"><div class="next-count'+(diff<5*60000?' soon':'')+'">'+fmtRemainHTML(diff)+'</div>'+delayLink(first.bus,first.at,now)+'</div></div>' +
         '<div class="badges"><span class="badge route">'+esc(first.bus.route)+'</span>' +
         '<span class="badge dark num">'+esc(arr)+' 着</span>' +
-        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr)+"頃着（目安）・"+esc(info.routeNote(first.bus.route))+'</span></div>' +
-        '<a href="' + (direction==="katayama" ? "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394" : "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620") + '" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:12px;background:#fff;color:var(--green);border:2px solid #fff;border-radius:10px;text-align:center;font-weight:800;text-decoration:none;font-size:16px;">🚌 遅れ・バス位置を確認（公式）</a>';
+        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr)+"頃着（目安）・"+esc(info.routeNote(first.bus.route))+'</span></div>';
       var html = "";
       ups.slice(1,4).forEach(function(u){
         var a = addMin(u.bus.t, info.travel(u.bus.route));
@@ -493,14 +530,15 @@
         '<div class="finished-msg">本日のバスは終了しました</div>' +
         '<div class="finished-sub">翌日の最初のバスは '+ (tomorrow.getMonth()+1) +'月'+ tomorrow.getDate() +'日（'+ DOW[tomorrow.getDay()] +'・'+ DAY_LABEL[tType] +'ダイヤ）</div>' +
         '<div class="next-main" style="margin-top:8px;"><div class="next-time num">'+esc(f.t)+'</div>' +
-        '<div class="next-count">'+fmtRemainHTML(fAt.getTime()-now.getTime())+'</div></div>' +
+        '<div class="next-status"><div class="next-count">'+fmtRemainHTML(fAt.getTime()-now.getTime())+'</div>'+delayLink(f,fAt,now)+'</div></div>' +
         '<div class="badges"><span class="badge route">'+esc(f.route)+'</span>' +
         '<span class="badge dark num">'+esc(arr2)+' 着</span>' +
-        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr2)+"頃着（目安）</span></div>" +
-        '<a href="' + (direction==="katayama" ? "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394" : "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620") + '" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:12px;background:#fff;color:var(--green);border:2px solid #fff;border-radius:10px;text-align:center;font-weight:800;text-decoration:none;font-size:16px;">🚌 遅れ・バス位置を確認（公式）</a>';
+        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr2)+"頃着（目安）</span></div>";
       upcomingEl.innerHTML = "";
       ups = [];
     }
+
+    heroBody.innerHTML += '<div class="delay-note">あと何分・到着目安は時刻表基準。遅延は公式情報を数分ごとに取得（10分以上前の情報は非表示）。遅延表示をタップして公式で確認 ↗</div>';
 
     // full list — compact hour timetable: 1 row per hour, minutes side by side
     listTitle.textContent = "全便一覧（"+DAY_LABEL[dayType]+"） — "+info.stop+" 発";
@@ -548,6 +586,8 @@
   }
 
   render(true);
+  refreshRealtime();
+  setInterval(refreshRealtime, 60000);
   setInterval(function(){ render(false); }, 1000);
 })();
 </script>
