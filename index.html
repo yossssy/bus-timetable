@@ -118,8 +118,9 @@
   .next-count .unit{font-size:.62em;font-weight:700;}
   .next-count.soon{color:#ffd98a;}
   .next-status{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
-  .delay-link{display:inline-flex;align-items:center;min-height:44px;padding:4px 0;color:#d6ecdf;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;}
-  .delay-link.is-delayed{color:#ffd98a;}
+  .delay-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:8px 12px;border:1px solid rgba(214,236,223,.5);border-radius:10px;background:rgba(255,255,255,.08);color:#d6ecdf;font-size:14px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap;}
+  .delay-link.is-ontime{background:#dcf2e4;border-color:#dcf2e4;color:#0a5c38;}
+  .delay-link.is-delayed{background:rgba(255,217,138,.14);border-color:#ffd98a;color:#ffd98a;}
   .delay-link:focus-visible{outline:3px solid #ffd98a;outline-offset:4px;border-radius:4px;}
   .delay-note{margin-top:10px;color:#a9cbb8;font-size:11px;line-height:1.6;}
 
@@ -447,10 +448,10 @@
   }
   function delayLink(bus, at, now){
     var trip = realtimeTrip(direction, bus, at, now);
-    var label = trip ? (trip.delayMinutes > 0 ? "約"+trip.delayMinutes+"分遅れ" : "遅れなし") : "遅延未取得";
+    var label = trip ? (trip.delayMinutes > 0 ? "約"+trip.delayMinutes+"分遅れ" : "遅延なし") : "公式で確認";
     var title = "公式のバス遅延・位置情報を開く";
     if (trip) title += "（"+new Date(realtime.directions[direction].updatedAt).toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit"})+"更新）";
-    return '<a class="delay-link'+(trip && trip.delayMinutes>0 ? ' is-delayed' : '')+'" href="'+OFFICIAL[direction]+'" target="_blank" rel="noopener" title="'+esc(title)+'" aria-label="'+esc(label+'。'+title)+'">'+esc(label)+' ↗</a>';
+    return '<a class="delay-link'+(trip ? (trip.delayMinutes>0 ? ' is-delayed' : ' is-ontime') : '')+'" href="'+OFFICIAL[direction]+'" target="_blank" rel="noopener" title="'+esc(title)+'" aria-label="'+esc(label+'。'+title)+'">'+esc(label)+' ↗</a>';
   }
   async function refreshRealtime(){
     try {
