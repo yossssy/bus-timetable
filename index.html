@@ -272,6 +272,8 @@
     <div class="hero-sub" id="heroSub">—</div>
     <hr />
     <div id="heroBody"></div>
+    <p class="delay-note" id="liveDeparture" hidden></p>
+    <p class="delay-note" id="liveSource" hidden>予測データ：<a href="https://ckan.odpt.org/dataset/seibu_bus__b-bus_gtfs_rt" style="color:inherit">西武バス／公共交通オープンデータセンター</a></p>
     <div class="upcoming" id="upcoming"></div>
   </section>
 
@@ -557,10 +559,47 @@
       if (wB.length){ wTimeB.textContent=wB[0].bus.t; wCountB.textContent=fmtRemain(wB[0].at.getTime()-now.getTime()); }
       else { wTimeB.textContent="終了"; wCountB.textContent="本日終了"; }
     }
+    if (LIVE_ENDPOINT) updateLiveLabel();
   }
 
+  // Set this to the verified HTTPS endpoint after checking live coverage.
+  // Empty means no network requests and no change to the public timetable.
+  var LIVE_ENDPOINT = "";
+  var liveFeed = null;
+  var liveNode = el("liveDeparture"), liveSource = el("liveSource");
+  var jstTime = new Intl.DateTimeFormat("ja-JP", {
+    timeZone:"Asia/Tokyo", hour:"2-digit", minute:"2-digit", hourCycle:"h23"
+  });
+  function updateLiveLabel(){
+    var now = Date.now()/1000;
+    var stamp = liveFeed && liveFeed.updatedAt;
+    var row = (!dayOverride || dayOverride === dayTypeOf(new Date())) && stamp > 0 && stamp <= now + 15 && now - stamp <= 90
+      && liveFeed.directions && liveFeed.directions[direction];
+    var valid = row && (row.route === "泉30" || row.route === "泉30-2")
+      && Number.isFinite(row.expected) && Number.isFinite(row.scheduled) && row.expected >= now;
+    liveNode.hidden = liveSource.hidden = !valid;
+    if (!valid){ if (liveNode.textContent) liveNode.textContent = ""; return; }
+    var min = Math.round(Math.abs(row.expected - row.scheduled)/60);
+    var delay = min ? "約"+min+"分"+(row.expected > row.scheduled ? "遅れ" : "早め") : "ほぼ定刻";
+    var label = "発車予測："+row.route+" "+jstTime.format(row.scheduled*1000)+"の便 → "
+      +jstTime.format(row.expected*1000)+"（"+delay+"）";
+    if (liveNode.textContent !== label) liveNode.textContent = label;
+  }
+  async function fetchLive(){
+    if (document.hidden) return;
+    try {
+      var response = await fetch(LIVE_ENDPOINT, {credentials:"omit", signal:AbortSignal.timeout(8000)});
+      liveFeed = response.ok ? await response.json() : null;
+    } catch (err) { liveFeed = null; }
+    updateLiveLabel();
+  }
   render(true);
   setInterval(function(){ render(false); }, 1000);
+  if (LIVE_ENDPOINT && !document.documentElement.dataset.hatchWidget){
+    fetchLive();
+    setInterval(fetchLive, 30000);
+    document.addEventListener("visibilitychange", fetchLive);
+  }
 })();
 </script>
 </body>
