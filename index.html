@@ -119,8 +119,6 @@
   .next-count.soon{color:#ffd98a;}
   .next-status{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
   .delay-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:8px 12px;border:1px solid rgba(214,236,223,.5);border-radius:10px;background:rgba(255,255,255,.08);color:#d6ecdf;font-size:14px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap;}
-  .delay-link.is-ontime{background:#dcf2e4;border-color:#dcf2e4;color:#0a5c38;}
-  .delay-link.is-delayed{background:rgba(255,217,138,.14);border-color:#ffd98a;color:#ffd98a;}
   .delay-link:focus-visible{outline:3px solid #ffd98a;outline-offset:4px;border-radius:4px;}
   .delay-note{margin-top:10px;color:#a9cbb8;font-size:11px;line-height:1.6;}
 
@@ -434,33 +432,8 @@
     katayama: "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394",
     oizumi: "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620"
   };
-  var realtime = null;
-  function realtimeTrip(dir, bus, at, now){
-    if (!realtime || !realtime.directions || dayOverride && dayOverride !== dayTypeOf(now)) return null;
-    var data = realtime.directions[dir];
-    if (!data || !Array.isArray(data.trips)) return null;
-    var age = now.getTime() - Date.parse(data.updatedAt);
-    if (!Number.isFinite(age) || age < 0 || age > 10*60000) return null;
-    return data.trips.find(function(t){
-      return t.route === bus.route && Date.parse(t.scheduledAt) === at.getTime()
-        && Number.isInteger(t.delayMinutes) && t.delayMinutes >= 0 && t.delayMinutes < 1440;
-    }) || null;
-  }
-  function delayLink(bus, at, now){
-    var trip = realtimeTrip(direction, bus, at, now);
-    var label = trip ? (trip.delayMinutes > 0 ? "約"+trip.delayMinutes+"分遅れ" : "遅延なし") : "公式で確認";
-    var title = "公式のバス遅延・位置情報を開く";
-    if (trip) title += "（"+new Date(realtime.directions[direction].updatedAt).toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit"})+"更新）";
-    return '<a class="delay-link'+(trip ? (trip.delayMinutes>0 ? ' is-delayed' : ' is-ontime') : '')+'" href="'+OFFICIAL[direction]+'" target="_blank" rel="noopener" title="'+esc(title)+'" aria-label="'+esc(label+'。'+title)+'">'+esc(label)+' ↗</a>';
-  }
-  async function refreshRealtime(){
-    try {
-      var response = await fetch("realtime.json?v="+Date.now(), {cache:"no-store"});
-      if (!response.ok) throw new Error("Unavailable");
-      var data = await response.json();
-      if (data && data.directions) realtime = data;
-    } catch (e) { /* Missing or stale information is never treated as zero delay. */ }
-    render(false);
+  function delayLink(){
+    return '<a class="delay-link" href="'+OFFICIAL[direction]+'" target="_blank" rel="noopener" aria-label="'+esc(DIR[direction].stop)+'発の遅延・バス位置を公式サイトで確認（新しいタブで開きます）">遅延を確認 ↗</a>';
   }
   var lastListKey = "";
 
@@ -506,7 +479,7 @@
       heroBody.innerHTML =
         '<div class="next-lbl">次のバス</div>' +
         '<div class="next-main"><div class="next-time num">'+esc(first.bus.t)+'</div>' +
-        '<div class="next-status"><div class="next-count'+(diff<5*60000?' soon':'')+'">'+fmtRemainHTML(diff)+'</div>'+delayLink(first.bus,first.at,now)+'</div></div>' +
+        '<div class="next-status"><div class="next-count'+(diff<5*60000?' soon':'')+'">'+fmtRemainHTML(diff)+'</div>'+delayLink()+'</div></div>' +
         '<div class="badges"><span class="badge route">'+esc(first.bus.route)+'</span>' +
         '<span class="badge dark num">'+esc(arr)+' 着</span>' +
         '<span class="badge-note">'+esc(info.dest)+" "+esc(arr)+"頃着（目安）・"+esc(info.routeNote(first.bus.route))+'</span></div>';
@@ -531,7 +504,7 @@
         '<div class="finished-msg">本日のバスは終了しました</div>' +
         '<div class="finished-sub">翌日の最初のバスは '+ (tomorrow.getMonth()+1) +'月'+ tomorrow.getDate() +'日（'+ DOW[tomorrow.getDay()] +'・'+ DAY_LABEL[tType] +'ダイヤ）</div>' +
         '<div class="next-main" style="margin-top:8px;"><div class="next-time num">'+esc(f.t)+'</div>' +
-        '<div class="next-status"><div class="next-count">'+fmtRemainHTML(fAt.getTime()-now.getTime())+'</div>'+delayLink(f,fAt,now)+'</div></div>' +
+        '<div class="next-status"><div class="next-count">'+fmtRemainHTML(fAt.getTime()-now.getTime())+'</div>'+delayLink()+'</div></div>' +
         '<div class="badges"><span class="badge route">'+esc(f.route)+'</span>' +
         '<span class="badge dark num">'+esc(arr2)+' 着</span>' +
         '<span class="badge-note">'+esc(info.dest)+" "+esc(arr2)+"頃着（目安）</span></div>";
@@ -539,7 +512,7 @@
       ups = [];
     }
 
-    heroBody.innerHTML += '<div class="delay-note">あと何分・到着目安は時刻表基準。遅延情報は公式サイトで確認できます。遅延表示をタップ ↗</div>';
+    heroBody.innerHTML += '<div class="delay-note">あと何分・到着目安は時刻表基準です。実際の遅延・バス位置は「遅延を確認」から公式サイトでご確認ください。</div>';
 
     // full list — compact hour timetable: 1 row per hour, minutes side by side
     listTitle.textContent = "全便一覧（"+DAY_LABEL[dayType]+"） — "+info.stop+" 発";
@@ -587,8 +560,6 @@
   }
 
   render(true);
-  refreshRealtime();
-  setInterval(refreshRealtime, 60000);
   setInterval(function(){ render(false); }, 1000);
 })();
 </script>
