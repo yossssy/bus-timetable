@@ -447,7 +447,7 @@
   }
   function delayLink(bus, at, now){
     var trip = realtimeTrip(direction, bus, at, now);
-    var label = trip ? (trip.delayMinutes > 0 ? "約"+trip.delayMinutes+"分遅れ" : "遅れなし") : "遅延情報なし";
+    var label = trip ? (trip.delayMinutes > 0 ? "約"+trip.delayMinutes+"分遅れ" : "遅れなし") : "遅延未取得";
     var title = "公式のバス遅延・位置情報を開く";
     if (trip) title += "（"+new Date(realtime.directions[direction].updatedAt).toLocaleTimeString("ja-JP",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit"})+"更新）";
     return '<a class="delay-link'+(trip && trip.delayMinutes>0 ? ' is-delayed' : '')+'" href="'+OFFICIAL[direction]+'" target="_blank" rel="noopener" title="'+esc(title)+'" aria-label="'+esc(label+'。'+title)+'">'+esc(label)+' ↗</a>';
@@ -538,7 +538,7 @@
       ups = [];
     }
 
-    heroBody.innerHTML += '<div class="delay-note">あと何分・到着目安は時刻表基準。遅延は公式情報を数分ごとに取得（10分以上前の情報は非表示）。遅延表示をタップして公式で確認 ↗</div>';
+    heroBody.innerHTML += '<div class="delay-note">あと何分・到着目安は時刻表基準。遅延情報は公式サイトで確認できます。遅延表示をタップ ↗</div>';
 
     // full list — compact hour timetable: 1 row per hour, minutes side by side
     listTitle.textContent = "全便一覧（"+DAY_LABEL[dayType]+"） — "+info.stop+" 発";
