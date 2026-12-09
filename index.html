@@ -121,6 +121,12 @@
   .delay-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:8px 12px;border:1px solid rgba(214,236,223,.5);border-radius:10px;background:rgba(255,255,255,.08);color:#d6ecdf;font-size:14px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap;}
   .delay-link:focus-visible{outline:3px solid #ffd98a;outline-offset:4px;border-radius:4px;}
   .delay-note{margin-top:10px;color:#a9cbb8;font-size:11px;line-height:1.6;}
+  .preview-banner{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:13px;line-height:1.6;}
+  .preview-banner strong{display:block;font-size:15px;}
+  .preview-banner a{color:var(--ink);text-underline-offset:3px;}
+  .preview-departure{margin:12px 0 0;padding:10px 12px;border:1px solid #ffd98a;border-radius:10px;background:#163f2d;color:#fff;line-height:1.5;}
+  .preview-departure-label{display:block;color:#ffd98a;font-size:12px;font-weight:700;}
+  .preview-departure-value{display:block;margin-top:3px;font-size:15px;font-weight:700;}
 
   .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center;}
   .badge{
@@ -254,6 +260,11 @@
     <span class="dot"></span><span>2026年6月1日改正</span>
   </div>
 
+  <div class="preview-banner" id="odptPreviewBanner" hidden>
+    <strong>遅延表示プレビュー（サンプル）</strong>
+    発車予測は表示例です。現在の運行状況ではありません。発車停留所を切り替えると、両方向の例を確認できます。 <a href="./">通常表示に戻る</a>
+  </div>
+
   <!-- direction tabs -->
   <div class="seg" role="tablist" aria-label="発バス停の切替" id="dirSeg">
     <button role="tab" id="dirA" aria-selected="true">片山二丁目 発<small>大泉学園駅北口 行き</small></button>
@@ -272,6 +283,10 @@
     <div class="hero-sub" id="heroSub">—</div>
     <hr />
     <div id="heroBody"></div>
+    <div class="preview-departure" id="odptPreviewDeparture" hidden>
+      <span class="preview-departure-label">発車予測のサンプル</span>
+      <span class="preview-departure-value num" id="odptPreviewValue"></span>
+    </div>
     <div class="upcoming" id="upcoming"></div>
   </section>
 
@@ -418,6 +433,24 @@
   });
   backAuto.addEventListener("click", function(){ dayOverride=null; render(true); });
 
+  var isOdptPreview = new URLSearchParams(location.search).get("preview") === "odpt"
+    && document.documentElement.dataset.hatchView !== "widget";
+  var sampleDepartures = {
+    katayama: {route:"泉30", scheduled:"14:30", expected:"14:33", delay:3},
+    oizumi: {route:"泉30-2", scheduled:"14:45", expected:"14:50", delay:5}
+  };
+  var previewValue = el("odptPreviewValue");
+  if (isOdptPreview){
+    el("odptPreviewBanner").hidden = false;
+    el("odptPreviewDeparture").hidden = false;
+  }
+  function renderPreview(){
+    if (!isOdptPreview) return;
+    var sample = sampleDepartures[direction];
+    var label = sample.route+" "+sample.scheduled+"の便 → "+sample.expected+" 発（約"+sample.delay+"分遅れ）";
+    if (previewValue.textContent !== label) previewValue.textContent = label;
+  }
+
   function nextBuses(dirKey, dayType, now){
     var list = TT[dirKey][dayType];
     var out=[];
@@ -456,6 +489,7 @@
       b.setAttribute("aria-selected", b.getAttribute("data-day")===dayType ? "true":"false");
     });
 
+    renderPreview();
     heroStop.textContent = info.stop;
     heroSub.textContent = info.sub + "　" + DAY_LABEL[dayType] + "ダイヤ";
 
