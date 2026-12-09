@@ -286,18 +286,11 @@
   <!-- full list -->
   <div class="list-head">
     <h2 id="listTitle">全便一覧</h2>
-    <span class="fare">片道 大人230円・子供120円</span>
   </div>
   <div class="list" id="fullList"></div>
   <p class="legend" id="legend"></p>
 
   <div style="margin-top:20px;">
-  <section style="background:#e8f5e9;border:2px solid var(--green);border-radius:12px;padding:14px;margin:16px 0;">
-    <p style="font-size:14px;font-weight:700;margin:0 0 4px;">🚌 リアルタイム：バス位置・遅れ情報（NAVITIME／西武バス）</p>
-    <p style="font-size:12px;margin:0 0 10px;">今のバスの接近情報と遅れ予測が見られます（30秒ごとに自動更新）。</p>
-    <a href="https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394" target="_blank" rel="noopener" style="display:block;padding:12px;background:var(--green);border-radius:10px;text-align:center;font-weight:700;color:#fff;text-decoration:none;margin-bottom:8px;">片山二丁目 発のバス位置情報</a>
-    <a href="https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620" target="_blank" rel="noopener" style="display:block;padding:12px;background:var(--green);border-radius:10px;text-align:center;font-weight:700;color:#fff;text-decoration:none;">大泉学園駅北口 発のバス位置情報</a>
-  </section>
     <p style="font-size:13px;font-weight:700;margin:0 0 8px;">公式時刻表で最新情報を確認する（NAVITIME／西武バス）</p>
     <a href="https://transfer-cloud.navitime.biz/seibubus/courses/timetables?busstop=00111009&course-sequence=0001900115-9" target="_blank" rel="noopener" style="display:block;padding:12px;border:2px solid var(--green);border-radius:10px;text-align:center;font-weight:700;color:var(--green);text-decoration:none;margin-bottom:8px;">片山二丁目 発の公式時刻表</a>
     <a href="https://transfer-cloud.navitime.biz/seibubus/courses/timetables?busstop=00110253&course-sequence=0001900466-1" target="_blank" rel="noopener" style="display:block;padding:12px;border:2px solid var(--green);border-radius:10px;text-align:center;font-weight:700;color:var(--green);text-decoration:none;">大泉学園駅北口 発の公式時刻表</a>
@@ -462,7 +455,6 @@
 
     // meta chips
     metaRow.innerHTML =
-      '<div class="meta-chip">運賃 <span>片道</span> 大人230円・子供120円</div>' +
       '<div class="meta-chip">所要時間の目安 <span>'+(direction==="katayama" ? "泉30 約19分 ／ 泉30-2 約21分" : "約15分")+'</span></div>' +
       '<div class="meta-chip">本日 <span>'+list.length+'便</span></div>';
 
