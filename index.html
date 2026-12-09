@@ -292,6 +292,12 @@
   <p class="legend" id="legend"></p>
 
   <div style="margin-top:20px;">
+  <section style="background:#e8f5e9;border:2px solid var(--green);border-radius:12px;padding:14px;margin:16px 0;">
+    <p style="font-size:14px;font-weight:700;margin:0 0 4px;">🚌 リアルタイム：バス位置・遅れ情報（NAVITIME／西武バス）</p>
+    <p style="font-size:12px;margin:0 0 10px;">今のバスの接近情報と遅れ予測が見られます（30秒ごとに自動更新）。</p>
+    <a href="https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394" target="_blank" rel="noopener" style="display:block;padding:12px;background:var(--green);border-radius:10px;text-align:center;font-weight:700;color:#fff;text-decoration:none;margin-bottom:8px;">片山二丁目 発のバス位置情報</a>
+    <a href="https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620" target="_blank" rel="noopener" style="display:block;padding:12px;background:var(--green);border-radius:10px;text-align:center;font-weight:700;color:#fff;text-decoration:none;">大泉学園駅北口 発のバス位置情報</a>
+  </section>
     <p style="font-size:13px;font-weight:700;margin:0 0 8px;">公式時刻表で最新情報を確認する（NAVITIME／西武バス）</p>
     <a href="https://transfer-cloud.navitime.biz/seibubus/courses/timetables?busstop=00111009&course-sequence=0001900115-9" target="_blank" rel="noopener" style="display:block;padding:12px;border:2px solid var(--green);border-radius:10px;text-align:center;font-weight:700;color:var(--green);text-decoration:none;margin-bottom:8px;">片山二丁目 発の公式時刻表</a>
     <a href="https://transfer-cloud.navitime.biz/seibubus/courses/timetables?busstop=00110253&course-sequence=0001900466-1" target="_blank" rel="noopener" style="display:block;padding:12px;border:2px solid var(--green);border-radius:10px;text-align:center;font-weight:700;color:var(--green);text-decoration:none;">大泉学園駅北口 発の公式時刻表</a>
@@ -472,7 +478,8 @@
         '<div class="next-count'+(diff<5*60000?' soon':'')+'">'+fmtRemainHTML(diff)+'</div></div>' +
         '<div class="badges"><span class="badge route">'+esc(first.bus.route)+'</span>' +
         '<span class="badge dark num">'+esc(arr)+' 着</span>' +
-        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr)+"頃着（目安）・"+esc(info.routeNote(first.bus.route))+'</span></div>';
+        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr)+"頃着（目安）・"+esc(info.routeNote(first.bus.route))+'</span></div>' +
+        '<a href="' + (direction==="katayama" ? "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394" : "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620") + '" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:12px;background:#fff;color:var(--green);border:2px solid #fff;border-radius:10px;text-align:center;font-weight:800;text-decoration:none;font-size:16px;">🚌 遅れ・バス位置を確認（公式）</a>';
       var html = "";
       ups.slice(1,4).forEach(function(u){
         var a = addMin(u.bus.t, info.travel(u.bus.route));
@@ -497,7 +504,8 @@
         '<div class="next-count">'+fmtRemainHTML(fAt.getTime()-now.getTime())+'</div></div>' +
         '<div class="badges"><span class="badge route">'+esc(f.route)+'</span>' +
         '<span class="badge dark num">'+esc(arr2)+' 着</span>' +
-        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr2)+"頃着（目安）</span></div>";
+        '<span class="badge-note">'+esc(info.dest)+" "+esc(arr2)+"頃着（目安）</span></div>" +
+        '<a href="' + (direction==="katayama" ? "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00111009&pole=000000002394" : "https://transfer-cloud.navitime.biz/seibubus/approachings?departure-busstop=00110253&pole=000000000620") + '" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:12px;background:#fff;color:var(--green);border:2px solid #fff;border-radius:10px;text-align:center;font-weight:800;text-decoration:none;font-size:16px;">🚌 遅れ・バス位置を確認（公式）</a>';
       upcomingEl.innerHTML = "";
       ups = [];
     }
